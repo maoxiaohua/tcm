@@ -4499,13 +4499,13 @@ logger.info("使用阿里云qwen大模型，Agent系统已移除")
 if __name__ == "__main__":
     import uvicorn
     
-    # 临时修复配置 - 使用单worker避免启动问题
+    # 8000端口生产环境配置 - 新版本代码测试 (替换主服务)
     uvicorn.run(
-        app,  # 直接传递app对象而不是字符串
+        app,  # 直接传递app对象而不是字符串  
         host="0.0.0.0",
         port=8000,
-        workers=1,  # 使用单worker避免多进程问题
-        access_log=False,  # 关闭访问日志提升性能
+        workers=1,  # 使用单worker便于测试调试
+        access_log=True,  # 启用访问日志便于测试
         log_level="info",  # 显示详细日志以便调试
         timeout_keep_alive=30,  # 优化连接保持
         limit_concurrency=100,  # 限制并发连接数

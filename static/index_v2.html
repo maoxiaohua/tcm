@@ -920,9 +920,7 @@
                 position: relative;
                 width: 200%;
                 height: 100vh;
-                min-height: 100vh;
                 transition: transform 0.3s ease-in-out;
-                overflow: hidden;
             }
             
             .mobile-page-container.show-chat {
@@ -1235,8 +1233,6 @@
                 resize: none;
                 max-height: 100px;
                 min-height: 44px;
-                -webkit-appearance: none;
-                -webkit-border-radius: 20px;
             }
             
             .mobile-send-btn {
@@ -1261,7 +1257,11 @@
                 cursor: not-allowed;
             }
             
-            /* PC端元素正常显示 - 移除了隐藏规则 */
+            /* 隐藏桌面端元素 */
+            .header,
+            .main-content {
+                display: none;
+            }
         }
         
         @media (max-width: 480px) {
@@ -1676,8 +1676,6 @@
                             rows="1"
                             onkeydown="handleMobileKeyPress(event)"
                             oninput="adjustMobileTextareaHeight()"
-                            onfocus="ensureMobileInputVisible()"
-                            ontouchstart="ensureMobileInputVisible()"
                         ></textarea>
                         <button class="mobile-send-btn" id="mobileSendBtn" onclick="sendMobileMessage()">→</button>
                     </div>
@@ -1704,9 +1702,6 @@
                             <div class="nav-dropdown-section">
                                 <button class="nav-dropdown-item primary" onclick="navigateToPage('/')">
                                     🏠 主页 - AI中医问诊
-                                </button>
-                                <button class="nav-dropdown-item primary" onclick="navigateToPage('/prescription/checker')">
-                                    🏥 智能处方检测
                                 </button>
                                 <button class="nav-dropdown-item" onclick="navigateToPage('/register')">
                                     👤 用户注册
@@ -1735,8 +1730,8 @@
                             </div>
                             
                             <div class="nav-dropdown-section">
-                                <button class="nav-dropdown-item" onclick="navigateToPage('/system/monitor')">
-                                    🖥️ 系统性能与模块安全监控
+                                <button class="nav-dropdown-item" onclick="navigateToPage('/system_monitor')">
+                                    📊 系统监控面板
                                 </button>
                                 <button class="nav-dropdown-item" onclick="navigateToPage('/qr_gallery')">
                                     📱 二维码画廊
@@ -2366,6 +2361,10 @@
             
 
             try {
+                // 创建超时控制器 (75秒超时 - 适应HTTPS API响应时间)
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 75000);
+                
                 const response = await fetch('/chat_with_ai', {
                     method: 'POST',
                     headers: {
@@ -2376,7 +2375,10 @@
                         conversation_id: currentConversationId,
                         selected_doctor: selectedDoctor
                     }),
+                    signal: controller.signal
                 });
+                
+                clearTimeout(timeoutId);
 
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
@@ -2395,7 +2397,19 @@
                 }
 
             } catch (error) {
-                addMessage('ai', `抱歉，服务暂时不可用：${error.message}`);
+                let errorMessage = '';
+                
+                if (error.name === 'AbortError') {
+                    errorMessage = '⏰ 请求超时了，请检查网络连接后重试';
+                } else if (error.message.includes('Failed to fetch')) {
+                    errorMessage = '🌐 网络连接失败，请检查网络后重试';
+                } else if (error.message.includes('HTTP error')) {
+                    errorMessage = `⚠️ 服务器响应错误：${error.message}`;
+                } else {
+                    errorMessage = `❌ 服务暂时不可用：${error.message}`;
+                }
+                
+                addMessage('ai', errorMessage + '\n\n💡 **解决建议**：\n- 检查网络连接是否稳定\n- 刷新页面重试\n- 如问题持续，请稍后再试');
             } finally {
                 sendBtn.disabled = false;
                 loading.style.display = 'none';
@@ -2475,7 +2489,6 @@
                             <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #f8f9fa; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/register'); this.parentElement.parentElement.parentElement.remove();">👤 用户注册</button>
                             <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #f8f9fa; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/phone-binding'); this.parentElement.parentElement.parentElement.remove();">📱 手机绑定</button>
                             <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #f8f9fa; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/history'); this.parentElement.parentElement.parentElement.remove();">📋 历史记录</button>
-                            <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #f8f9fa; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/prescription/checker'); this.parentElement.parentElement.parentElement.remove();">🏥 智能处方检测</button>
                         </div>
                         
                         <div style="margin-bottom: 20px;">
@@ -2487,7 +2500,7 @@
                         
                         <div style="margin-bottom: 15px;">
                             <div style="font-weight: 600; margin-bottom: 10px; color: #6b7280; font-size: 14px;">系统管理</div>
-                            <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #fff3e0; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/system/monitor'); this.parentElement.parentElement.parentElement.remove();">🖥️ 系统性能与模块安全监控</button>
+                            <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #fff3e0; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/system_monitor'); this.parentElement.parentElement.parentElement.remove();">📊 系统监控面板</button>
                             <button style="display: block; width: 100%; padding: 12px; margin-bottom: 8px; background: #fff3e0; border: none; border-radius: 8px; text-align: left;" onclick="navigateToPage('/qr_gallery'); this.parentElement.parentElement.parentElement.remove();">📱 二维码画廊</button>
                         </div>
                         
@@ -3110,14 +3123,8 @@ ${data.analysis_result}`;
         function saveCurrentDoctorHistory() {
             if (!selectedDoctor) return;
             
+            const messagesContainer = document.getElementById('messagesContainer');
             const messages = [];
-            
-            // 检测当前是移动端还是PC端
-            const isMobile = window.innerWidth <= 768;
-            const containerSelector = isMobile ? 'mobileMessagesContainer' : 'messagesContainer';
-            const messagesContainer = document.getElementById(containerSelector);
-            
-            if (!messagesContainer) return;
             
             // 提取所有消息
             messagesContainer.querySelectorAll('.message').forEach(messageEl => {
@@ -3144,19 +3151,13 @@ ${data.analysis_result}`;
         function loadDoctorHistory(doctorKey) {
             const historyKey = `tcm_doctor_history_${doctorKey}`;
             const storedHistory = localStorage.getItem(historyKey);
-            
-            // 检测当前是移动端还是PC端
-            const isMobile = window.innerWidth <= 768;
-            const containerSelector = isMobile ? 'mobileMessagesContainer' : 'messagesContainer';
-            const messagesContainer = document.getElementById(containerSelector);
-            
-            if (!messagesContainer) return;
+            const messagesContainer = document.getElementById('messagesContainer');
             
             // 清空当前消息
             messagesContainer.innerHTML = '';
             
             // 移动端需要重置样式
-            if (isMobile) {
+            if (window.innerWidth <= 768) {
                 messagesContainer.style.display = 'block';
                 messagesContainer.style.alignItems = 'flex-start';
                 messagesContainer.style.justifyContent = 'flex-start';
@@ -3169,11 +3170,7 @@ ${data.analysis_result}`;
                     
                     // 恢复历史消息
                     messages.forEach(msg => {
-                        if (isMobile) {
-                            addMobileMessage(msg.type, msg.content);
-                        } else {
-                            addMessageWithTime(msg.type, msg.content, msg.time, false);
-                        }
+                        addMessageWithTime(msg.type, msg.content, msg.time, false);
                     });
                     
                 } catch (error) {
@@ -3188,14 +3185,7 @@ ${data.analysis_result}`;
         
         function addWelcomeMessage(doctorKey) {
             const doctor = doctors[doctorKey];
-            const isMobile = window.innerWidth <= 768;
-            const welcomeMessage = `您好！我是${doctor.name}，${doctor.school}传人。请详细描述您的症状，我将为您进行专业的中医分析。`;
-            
-            if (isMobile) {
-                addMobileMessage('ai', welcomeMessage);
-            } else {
-                addMessage('ai', welcomeMessage);
-            }
+            addMessage('ai', `您好！我是${doctor.name}。请详细描述您的症状，我将为您进行专业的中医分析。`);
         }
         
         function addMessageWithTime(sender, content, timeStr, showFeedback = false) {
@@ -3243,9 +3233,7 @@ ${data.analysis_result}`;
         // 移动端页面切换
         function showMobileChatPage() {
             if (window.innerWidth <= 768) {
-                const container = document.getElementById('mobilePageContainer');
-                container.classList.add('show-chat');
-                
+                document.getElementById('mobilePageContainer').classList.add('show-chat');
             }
         }
         
@@ -3273,14 +3261,22 @@ ${data.analysis_result}`;
             // 生成新的对话ID，强制开始新对话
             generateConversationId();
             
-            // 直接加载该医生的历史对话（loadDoctorHistory会自动清空容器）
+            // 清空移动端对话区域
+            const mobileContainer = document.getElementById('mobileMessagesContainer');
+            if (mobileContainer) {
+                mobileContainer.innerHTML = '';
+            }
+            
+            // 加载该医生的历史对话
             loadDoctorHistory(doctorKey);
+            
+            // 添加新的欢迎消息
+            setTimeout(() => {
+                addMobileMessage('ai', `您好！我是${doctor.name}，${doctor.school}传人。请详细描述您的症状，我将为您进行专业的中医分析。`);
+            }, 100);
             
             // 切换到聊天页面
             showMobileChatPage();
-            
-            // 确保输入框可见
-            setTimeout(() => ensureMobileInputVisible(), 500);
         }
 
         // 移动端渲染医生卡片
@@ -3392,7 +3388,7 @@ ${data.analysis_result}`;
             const controller = new AbortController();
             const timeoutId = setTimeout(() => {
                 controller.abort();
-            }, 45000); // 45秒超时
+            }, 75000); // 75秒超时 - 适应HTTPS API响应时间
 
                         // 检查网络状态
             if (!checkNetworkStatus()) {
@@ -3435,9 +3431,6 @@ ${data.analysis_result}`;
                 } else {
                     addMobileMessage('ai', '抱歉，我现在无法回答您的问题，请稍后再试。');
                 }
-                
-                // 保存移动端对话历史
-                setTimeout(() => saveCurrentDoctorHistory(), 100);
 
             } catch (error) {
                 console.error('Mobile API Error:', error);
@@ -3454,15 +3447,17 @@ ${data.analysis_result}`;
                 }
                 
                 // 更详细的错误信息
-                let errorMsg = '网络请求失败';
-                if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-                    errorMsg = '网络连接错误，请检查网络状态';
+                let errorMsg = '';
+                if (error.name === 'AbortError') {
+                    errorMsg = '⏰ 请求超时，请检查网络后重试';
+                } else if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+                    errorMsg = '🌐 网络连接失败，请检查网络状态';
                 } else if (error.message.includes('timeout')) {
-                    errorMsg = '请求超时，请稍后再试';
+                    errorMsg = '⏰ 请求超时，请稍后再试';
                 } else if (error.message.includes('HTTP error')) {
-                    errorMsg = `服务器错误: ${error.message}`;
+                    errorMsg = `⚠️ 服务器错误: ${error.message}`;
                 } else {
-                    errorMsg = `连接失败: ${error.message}`;
+                    errorMsg = `❌ 连接失败: ${error.message}`;
                 }
                 
                 addMobileMessage('ai', errorMsg);
@@ -3488,26 +3483,6 @@ ${data.analysis_result}`;
                 sendMobileMessage();
             }
         }
-        
-        
-        // 移动端输入框焦点处理
-        function ensureMobileInputVisible() {
-            const input = document.getElementById('mobileMessageInput');
-            const container = document.getElementById('mobileMessagesContainer');
-            const inputContainer = document.querySelector('.mobile-input-container');
-            
-            if (container) {
-                // 滚动消息容器到底部，确保输入框区域可见
-                container.scrollTop = container.scrollHeight;
-            }
-            
-            if (inputContainer) {
-                // 确保输入容器可见
-                setTimeout(() => {
-                    inputContainer.scrollIntoView({ behavior: 'smooth', block: 'end' });
-                }, 200);
-            }
-        }
 
         // 页面加载时初始化移动端
         document.addEventListener('DOMContentLoaded', function() {
@@ -3515,7 +3490,6 @@ ${data.analysis_result}`;
                 renderMobileDoctorCards();
                 // 移动端不设置默认医生，让用户主动选择
                 // setMobileDefaultDoctor('zhang_zhongjing');
-                
             }
         });
         
